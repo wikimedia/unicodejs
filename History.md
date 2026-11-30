@@ -1,5 +1,8 @@
 # UnicodeJS Release History
 
+## v18.1.0 / 2026-12-09
+* wordbreak: Accept all word characters in onlyAlphaNumeric mode (Ed Sanders)
+
 ## v18.0.1 / 2026-11-06
 Version bump to correctly build artefacts for release.
 
