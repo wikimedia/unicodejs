@@ -18,7 +18,10 @@
 		 */
 		wordbreak = unicodeJS.wordbreak = {},
 		patterns = {},
-		ZWJ_FE = /^(Format|Extend|ZWJ)$/;
+		ZWJ_FE = /^(Format|Extend|ZWJ)$/,
+		// eslint-disable-next-line security/detect-non-literal-regexp
+		wordCharPattern = new RegExp( '^(?:' + unicodeJS.characterclass.patterns.word + ')$' ),
+		alphaNumericProperties = new Set( [ 'ALetter', 'Numeric', 'Katakana', 'HebrewLetter' ] );
 
 	// build regexes
 	for ( const property in properties ) {
@@ -59,7 +62,7 @@
 	 * @memberof unicodeJS.wordbreak
 	 * @param {unicodeJS.TextString} string TextString
 	 * @param {number} pos Character position
-	 * @param {boolean} [onlyAlphaNumeric=false] When set, ignores a break if the previous character is not alphaNumeric
+	 * @param {boolean} [onlyAlphaNumeric=false] When set, ignores a break if the previous character is not a word character (Unicode `\w`)
 	 * @return {number} Returns the next offset which is a word break
 	 */
 	wordbreak.nextBreakOffset = function ( string, pos, onlyAlphaNumeric ) {
@@ -72,7 +75,7 @@
 	 * @memberof unicodeJS.wordbreak
 	 * @param {unicodeJS.TextString} string TextString
 	 * @param {number} pos Character position
-	 * @param {boolean} [onlyAlphaNumeric=false] When set, ignores a break if the previous character is not alphaNumeric
+	 * @param {boolean} [onlyAlphaNumeric=false] When set, ignores a break if the previous character is not a word character (Unicode `\w`)
 	 * @return {number} Returns the previous offset which is a word break
 	 */
 	wordbreak.prevBreakOffset = function ( string, pos, onlyAlphaNumeric ) {
@@ -86,7 +89,7 @@
 	 * @param {number} direction Direction to search in, should be plus or minus one
 	 * @param {unicodeJS.TextString} string TextString
 	 * @param {number} pos Character position
-	 * @param {boolean} [onlyAlphaNumeric=false] When set, ignores a break if the previous character is not alphaNumeric
+	 * @param {boolean} [onlyAlphaNumeric=false] When set, ignores a break if the previous character is not a word character (Unicode `\w`)
 	 * @return {number} Returns the next offset which is word break in the specified direction
 	 */
 	wordbreak.moveBreakOffset = function ( direction, string, pos, onlyAlphaNumeric ) {
@@ -99,13 +102,14 @@
 		while ( ( codepoint = nextCodepoint( pos ) ) !== null ) {
 			pos += codepoint.length * direction;
 			if ( this.isBreak( string, pos ) ) {
-				// Check previous character was alpha-numeric if required
 				if ( onlyAlphaNumeric ) {
-					const lastProperty = getProperty( prevCodepoint( pos ) );
-					if ( lastProperty !== 'ALetter' &&
-						lastProperty !== 'Numeric' &&
-						lastProperty !== 'Katakana' &&
-						lastProperty !== 'HebrewLetter' ) {
+					const lastCodepoint = prevCodepoint( pos );
+					// Scripts without spaces (e.g. Thai, Han) and words that end in a
+					// combining mark have no ALetter/Numeric property, so also test for \w.
+					// The \w pattern only has ASCII digits, so keep the Numeric test.
+					if ( !wordCharPattern.test( lastCodepoint ) &&
+						!alphaNumericProperties.has( getProperty( lastCodepoint ) )
+					) {
 						continue;
 					}
 				}

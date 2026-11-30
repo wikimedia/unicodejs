@@ -51,8 +51,9 @@ QUnit.test( 'nextBreakOffset/prevBreakOffset (ignore whitespace)', ( assert ) =>
 			// 50
 			'עברית  ',
 		textString = new unicodeJS.TextString( text ),
-		nextBreaks = [ 6, 12, 19, 25, 31, 42, 49, 55, 57 ],
-		prevBreaks = [ 50, 46, 35, 26, 22, 14, 7, 3, 0 ];
+		// Hiragana has no ALetter property, so each character is a word
+		nextBreaks = [ 6, 12, 19, 25, 31, 42, 44, 45, 46, 49, 55, 57 ],
+		prevBreaks = [ 50, 46, 45, 44, 43, 35, 26, 22, 14, 7, 3, 0 ];
 
 	let offset = 0;
 	nextBreaks.forEach( ( expectedOffset ) => {
@@ -62,6 +63,58 @@ QUnit.test( 'nextBreakOffset/prevBreakOffset (ignore whitespace)', ( assert ) =>
 	prevBreaks.forEach( ( expectedOffset ) => {
 		offset = unicodeJS.wordbreak.prevBreakOffset( textString, offset, true );
 		assert.strictEqual( offset, expectedOffset, 'Previous break is at position ' + expectedOffset );
+	} );
+} );
+
+QUnit.test( 'nextBreakOffset/prevBreakOffset (ignore whitespace, other scripts)', ( assert ) => {
+	const cases = [
+		{
+			text: 'ok ภาษา',
+			nextBreaks: [ 2, 4, 5, 6, 7 ],
+			prevBreaks: [ 6, 5, 4, 3, 0 ],
+			msg: 'Thai (no dictionary) stops after each cluster'
+		},
+		{
+			text: 'नमस्ते दुनिया',
+			nextBreaks: [ 6, 13 ],
+			prevBreaks: [ 7, 0 ],
+			msg: 'Devanagari words that end in a vowel sign'
+		},
+		{
+			text: 'cafe\u0301 ok',
+			nextBreaks: [ 5, 8 ],
+			prevBreaks: [ 6, 0 ],
+			msg: 'Word that ends in a combining mark'
+		},
+		{
+			text: 'abc ١٢٣ ३.१४',
+			nextBreaks: [ 3, 7, 12 ],
+			prevBreaks: [ 8, 4, 0 ],
+			msg: 'Non-ASCII digits'
+		},
+		{
+			text: 'a 👍 b',
+			nextBreaks: [ 1, 6 ],
+			prevBreaks: [ 5, 0 ],
+			msg: 'Emoji is not a word'
+		}
+	];
+
+	cases.forEach( ( caseItem ) => {
+		const textString = new unicodeJS.TextString( caseItem.text ),
+			nextBreaks = [],
+			prevBreaks = [];
+		let offset = 0;
+		caseItem.nextBreaks.forEach( () => {
+			offset = unicodeJS.wordbreak.nextBreakOffset( textString, offset, true );
+			nextBreaks.push( offset );
+		} );
+		caseItem.prevBreaks.forEach( () => {
+			offset = unicodeJS.wordbreak.prevBreakOffset( textString, offset, true );
+			prevBreaks.push( offset );
+		} );
+		assert.deepEqual( nextBreaks, caseItem.nextBreaks, caseItem.msg + ': next' );
+		assert.deepEqual( prevBreaks, caseItem.prevBreaks, caseItem.msg + ': prev' );
 	} );
 } );
 
